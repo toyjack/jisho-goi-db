@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { Wamyouruijyusho } from "@prisma/client";
 
 export interface KwrsWhere {
   entry?: string;
