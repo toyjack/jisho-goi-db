@@ -13,8 +13,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Build**: `bun run build` - Generates Prisma client and builds Next.js app for production
 - **Lint**: `bun run lint` - Runs Next.js ESLint configuration
 - **Start production**: `bun run start` - Starts production server
-- **Test**: `bun test` - Runs Vitest in watch mode
+- **Test**: `bun run test` - Runs Vitest in watch mode (note: bare `bun test` invokes Bun's built-in runner, not Vitest)
 - **Test (run once)**: `bun run test:run` - Runs Vitest once and exits
+- **E2E tests**: `bun run test:e2e` - Runs Playwright tests in `tests/e2e/` (config: `playwright.config.ts`)
 
 ### Database Commands
 - **Generate Prisma client**: `bunx prisma generate` - Required after schema changes
@@ -48,7 +49,7 @@ The app manages several historical Japanese text corpora:
 - **KWRS** - Manuscript database with IIIF manifests
 - **Racvyoxv** - Text corpus with metadata and cross-references to other dictionaries
 - **Wakunnoshiori** (Wakunnosiori) - Classical text with annotations (和訓栞)
-- **Tsj-Wakun** - Supabase-based database for 新撰字鏡 (Shinsen Jikyō) readings and definitions
+- **Tsj-Wakun** - 新撰字鏡 (Shinsen Jikyō) readings and definitions, fetched from the external hdicviewer-rebuild public API (`/api/v1`) via `lib/hdic-api/client.ts` (no longer Supabase)
 - **Jiruisho-Chushaku** - Commentary and annotation system for Jiruisho entries
 
 ### Authentication & Authorization
@@ -77,18 +78,25 @@ Each database follows a consistent pattern:
 - Image manifests served from various sources (Waseda, NDL, S3)
 - Tile generation utilities in `lib/getTiles.ts`
 
+#### Data Access Layer
+- Query functions per database live in `db/*.ts` (e.g. `db/bunmeibon.ts`, `db/tsj_wakun.ts`); pages and API routes call these rather than Prisma directly
+
+#### HDIC API Integration
+- `lib/hdic-api/client.ts` is a typed client for the `toyjack/hdicviewer-rebuild` public API (`/api/v1`), with a request timeout
+- Requires `HDIC_API_BASE_URL`; currently consumed by `db/tsj_wakun.ts`
+
 #### Supabase Integration
 - **Client utilities**: `lib/supabase/client.ts` for client-side operations
 - **Server utilities**: `lib/supabase/server.ts` for Server Components and API routes
 - **Type safety**: Auto-generated types in `lib/supabase/types.ts` using Supabase CLI
-- **Use cases**: Currently used for Tsj-Wakun database with PostgreSQL backend
+- **Use cases**: Currently only the experimental `/racvyoxv-dev` module (table `racvyoxv-dev`); Tsj-Wakun has moved to the HDIC API
 - **SSR support**: Built on `@supabase/ssr` for proper cookie handling in Next.js
 
 #### API Structure
-RESTful API routes under `/api/databases/[database]/`:
+RESTful API routes under `/api/databases/[database]/` (bunmeibon, gyokuhentaizen, jiruisho, racvyoxv, wakunnoshiori; other modules have no API route):
 - GET endpoints for search and individual record retrieval
 - Consistent query parameter handling across databases
-- Redis caching for performance optimization
+- `lib/redis.ts` (Upstash) exists but is not currently imported anywhere — there is no active Redis caching
 
 ### Content Management
 - **MDX Files**: Manages static content (manuals, news, articles)
@@ -102,14 +110,16 @@ RESTful API routes under `/api/databases/[database]/`:
 - **Images**: `next.config.js` (IIIF domain allowlist for remote images, MDX configuration)
 - **Styling**: `tailwind.config.js` (DaisyUI theme configuration)
 - **MDX Components**: `mdx-components.tsx` (Global MDX component configuration)
-- **Testing**: Component tests using Vitest and React Testing Library (e.g., `components/common/TextInput.test.tsx`)
+- **Testing**: Component tests using Vitest and React Testing Library (e.g., `components/common/TextInput.test.tsx`); Playwright E2E smoke and per-module contract tests in `tests/e2e/` (`database-modules.contract.ts` defines the module list)
 
 ### Development Notes
 - Uses bun for package management; trusted postinstall scripts are declared via `trustedDependencies` in `package.json` (bun's equivalent of pnpm's `onlyBuiltDependencies`)
 - **Environment variables required**:
   - Prisma/MySQL: `DATABASE_URL`
-  - Supabase: `SUPABASE_DB_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-  - NextAuth and OAuth providers configuration
+  - Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (runtime); `SUPABASE_DB_URL` (only for `supabase:gen`)
+  - HDIC API: `HDIC_API_BASE_URL`
+  - NextAuth: `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+  - Upstash Redis (currently unused): `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
 - Admin functionality requires `ADMIN` role in user database record
 - Image viewing requires proper IIIF manifest URLs and tile generation
 - Supabase types must be regenerated after schema changes using `bun run supabase:gen`
@@ -120,6 +130,6 @@ RESTful API routes under `/api/databases/[database]/`:
 This project is developed largely via vibe coding (natural-language-driven, AI-generated changes with light line-by-line review). Tests here exist to guard **behavior contracts**, not implementation details — see `docs/TESTING_PLAN.md` for the full test strategy and contract-test template.
 
 - **Don't require tests before writing code.** Blocking on "write the test first" fights the vibe-coding workflow. Instead, after making a change, always be able to produce a **runnable verification**: an E2E/unit test run (existing or newly added) whose output demonstrates the change works. A described intention is not verification — an executed command with output is.
-- **High-risk code requires a hard test gate, not just a self-check.** Changes touching auth (`lib/nextauth-options.ts`, `middleware.ts`), authorization checks (any `role === "ADMIN"` gate, `/api/**/route.ts` permission checks), or the one write-path Server Action (`app/jiruisho-chushaku/create/actions.ts`) must have a passing test (existing or newly written) before considering the change done. These are the areas where silent breakage is costly (data leaks, data corruption) and where AI-driven edits are most likely to accidentally weaken a check.
+- **High-risk code requires a hard test gate, not just a self-check.** Changes touching auth (`lib/nextauth-options.ts`, `middleware.ts`), authorization checks (any `role === "ADMIN"` gate, `/api/**/route.ts` permission checks), or the write-path Server Actions (`app/jiruisho-chushaku/create/actions.ts` and `app/jiruisho-chushaku/actions.ts` — the latter has create/update/delete) must have a passing test (existing or newly written) before considering the change done. These are the areas where silent breakage is costly (data leaks, data corruption) and where AI-driven edits are most likely to accidentally weaken a check.
 - **Prefer E2E over unit tests for "does it still work" questions.** The 9 database modules share the same search → results → detail page pattern; the biggest real risk is a refactor (e.g., extracting a shared search/results component) silently breaking one module's search while leaving the others fine. A quick Playwright run across the contract-test template (see `docs/TESTING_PLAN.md`) catches this far more reliably than reading a diff. Reach for this especially after any change to shared components used by multiple database modules.
 - **Don't over-invest in low-risk areas.** Exact result ordering, cosmetic rendering details, and other low-consequence behavior don't need tight test coverage — spending effort there takes away from the auth/authorization/write-path gate above.

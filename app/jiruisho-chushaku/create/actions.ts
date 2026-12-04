@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth-guard";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -31,6 +32,8 @@ export async function getJiruishoById(id: number) {
 }
 
 export async function createJiruishoChushaku(formData: FormData) {
+  await requireAdmin();
+
   const jiurishoId = formData.get("jiurishoId")?.toString();
   const note = formData.get("note")?.toString();
 

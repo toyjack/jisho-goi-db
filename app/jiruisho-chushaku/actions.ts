@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/auth-guard";
 import { JiruishoChushaku } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
@@ -14,6 +15,8 @@ export async function getAllItems() {
 }
 
 export async function createItem(data: JiruishoChushaku) {
+  await requireAdmin();
+
   try {
     await prisma.jiruishoChushaku.create({
       data,
@@ -27,6 +30,8 @@ export async function createItem(data: JiruishoChushaku) {
 }
 
 export async function updateItem(id: bigint | number, data: Partial<JiruishoChushaku>) {
+  await requireAdmin();
+
   try {
     await prisma.jiruishoChushaku.update({
       where: { id },
@@ -41,6 +46,8 @@ export async function updateItem(id: bigint | number, data: Partial<JiruishoChus
 }
 
 export async function deleteItem(id: bigint | number) {
+  await requireAdmin();
+
   try {
     await prisma.jiruishoChushaku.delete({
       where: { id },
