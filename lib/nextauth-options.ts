@@ -14,7 +14,6 @@ export const authOptions: NextAuthOptions = {
       },
       // @ts-ignore
       async authorize(credentials) {
-        console.log(credentials);
         if (!credentials || !credentials.email || !credentials.password)
           return null;
         const user = await prisma.user.findFirst({
@@ -28,7 +27,6 @@ export const authOptions: NextAuthOptions = {
           credentials.password,
           user.password
         );
-        console.log(passwordCompare);
         if (!passwordCompare) return null;
 
         return {
@@ -44,7 +42,7 @@ export const authOptions: NextAuthOptions = {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
     }),
   ],
-  secret: process.env.SECRET,
+  secret: process.env.NEXTAUTH_SECRET ?? process.env.SECRET,
   session: {
     strategy: "jwt",
   },

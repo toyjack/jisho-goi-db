@@ -1,29 +1,21 @@
-import { userFindOne, userUpdate } from '@/db/users'
-import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
-import React from 'react'
+import { userFindOne } from "@/db/users";
+import React from "react";
+import { updateAdminUser } from "../../actions";
 
-async function UserItemPage({params}:{params: {userId: string}}) {
-  const userId = params.userId
-const roleList = ["USER", "ADVANCED_USER", "ADMIN"];  const user = await userFindOne(userId)
-  if(!user) return <div>ユーザーが見つかりません</div>
-  
-  async function handleSubmit(data: FormData) {
-    "use server";
-    const name = data.get("name") as string;
-    const email = data.get("email") as string;
-    const password = data.get("password") as string;
-    const newUser = await userUpdate(userId,{ name, email, password });
-    console.log(newUser);
-    revalidatePath("/admin/users");
-    redirect("/admin/users");
-  }
+const ROLE_LIST = ["USER", "ADVANCED_USER", "ADMIN"] as const;
+
+async function UserItemPage({ params }: { params: { userId: string } }) {
+  const userId = params.userId;
+  const user = await userFindOne(userId);
+  if (!user) return <div>ユーザーが見つかりません</div>;
+
+  const updateUserWithId = updateAdminUser.bind(null, userId);
 
   return (
     <div className="p-4 m-4">
-      <h1 className="text-3xl font-bold">ユーザーの追加</h1>
+      <h1 className="text-3xl font-bold">ユーザーの編集</h1>
       <div>
-        <form action={handleSubmit} className="flex flex-col gap-2">
+        <form action={updateUserWithId} className="flex flex-col gap-2">
           <div className="form-control w-full max-w-xs">
             <label className="label">
               <span className="label-text">Name</span>
@@ -32,7 +24,7 @@ const roleList = ["USER", "ADVANCED_USER", "ADMIN"];  const user = await userFin
               name="name"
               type="text"
               className="input input-bordered bg-base-300 text-base-content w-full max-w-xs"
-              defaultValue={user.name as string}
+              defaultValue={user.name ?? ""}
             />
           </div>
 
@@ -42,9 +34,9 @@ const roleList = ["USER", "ADVANCED_USER", "ADMIN"];  const user = await userFin
             </label>
             <input
               name="email"
-              type="text"
+              type="email"
               className="input input-bordered bg-base-300 text-base-content w-full max-w-xs"
-              defaultValue={user.email as string}
+              defaultValue={user.email ?? ""}
             />
           </div>
 
@@ -55,12 +47,9 @@ const roleList = ["USER", "ADVANCED_USER", "ADMIN"];  const user = await userFin
             <select
               name="role"
               className="select select-bordered w-full max-w-xs bg-base-300 text-base-content"
-              defaultValue={user.role as string}
+              defaultValue={user.role ?? "USER"}
             >
-              <option disabled selected>
-                選択してください
-              </option>
-              {Object.keys(roleList).map((role) => (
+              {ROLE_LIST.map((role) => (
                 <option key={role} value={role}>
                   {role}
                 </option>
@@ -70,7 +59,7 @@ const roleList = ["USER", "ADVANCED_USER", "ADMIN"];  const user = await userFin
 
           <div className="form-control w-full max-w-xs">
             <label className="label">
-              <span className="label-text">Password</span>
+              <span className="label-text">パスワード（変更時のみ入力）</span>
             </label>
             <input
               name="password"
@@ -79,11 +68,11 @@ const roleList = ["USER", "ADVANCED_USER", "ADMIN"];  const user = await userFin
             />
           </div>
 
-          <input type="submit" value="submit" className="btn btn-primary max-w-xs" />
+          <input type="submit" value="更新" className="btn btn-primary max-w-xs" />
         </form>
       </div>
     </div>
-  )
+  );
 }
 
-export default UserItemPage
+export default UserItemPage;

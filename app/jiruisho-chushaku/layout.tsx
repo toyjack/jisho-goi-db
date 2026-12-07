@@ -1,8 +1,25 @@
+import { isAdvancedOrAdmin } from "@/lib/auth-guard";
+import { authOptions } from "@/lib/nextauth-options";
+import { getServerSession } from "next-auth";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import React, { Suspense } from "react";
 import JiruishoChushakuForm from "./JiruishoChushakuForm";
 
-function JiruishoChushakuLayout({ children }: { children: React.ReactNode }) {
+async function JiruishoChushakuLayout({ children }: { children: React.ReactNode }) {
+  const session = await getServerSession(authOptions);
+  if (!session) redirect("/api/auth/signin");
+
+  if (!isAdvancedOrAdmin(session.user?.role)) {
+    return (
+      <div className="container mx-auto">
+        <div className="flex w-full p-4 m-4">
+          <h1 className="text-3xl font-bold">閲覧権限がありません</h1>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto">
       <div className="p-10">

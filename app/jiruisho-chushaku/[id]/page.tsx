@@ -1,3 +1,6 @@
+import { isAdvancedOrAdmin } from "@/lib/auth-guard";
+import { authOptions } from "@/lib/nextauth-options";
+import { getServerSession } from "next-auth";
 import { getItem } from "../actions";
 
 export default async function JiruishoChushakuItemPage({
@@ -5,6 +8,11 @@ export default async function JiruishoChushakuItemPage({
 }: {
   params: { id: string };
 }) {
+  const session = await getServerSession(authOptions);
+  if (!session || !isAdvancedOrAdmin(session.user?.role)) {
+    return null;
+  }
+
   const itemId = parseInt(id);
   if (isNaN(itemId)) {
     return <div>Invalid ID</div>;

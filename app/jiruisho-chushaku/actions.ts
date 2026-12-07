@@ -1,11 +1,13 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { requireAdmin } from "@/lib/auth-guard";
+import { requireAdmin, requireAdvancedUserOrAdmin } from "@/lib/auth-guard";
 import { JiruishoChushaku } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 export async function getAllItems() {
+  await requireAdvancedUserOrAdmin();
+
   const items = await prisma.jiruishoChushaku.findMany({
     include: {
       jiruisho: true,
@@ -61,6 +63,8 @@ export async function deleteItem(id: bigint | number) {
 }
 
 export async function getItem(id: bigint | number) {
+  await requireAdvancedUserOrAdmin();
+
   const item = await prisma.jiruishoChushaku.findUnique({
     where: { id },
   });

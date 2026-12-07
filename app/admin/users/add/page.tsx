@@ -1,25 +1,13 @@
-import { userCreate } from "@/db/users";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { createAdminUser } from "../actions";
+
+const ROLE_LIST = ["USER", "ADVANCED_USER", "ADMIN"] as const;
 
 async function UserAddPage() {
-  const roleList = ["USER",
-  "ADVANCED_USER",
-  "ADMIN"];
-  async function handleSubmit(data: FormData) {
-    "use server";
-    const name = data.get("name") as string;
-    const email = data.get("email") as string;
-    const password = data.get("password") as string;
-    const newUser = await userCreate({ name, email, password });
-    revalidatePath("/admin/users");
-    redirect("/admin/users");
-  }
   return (
     <div className="p-4 m-4">
       <h1 className="text-3xl font-bold">ユーザーの追加</h1>
       <div>
-        <form action={handleSubmit} className="flex flex-col gap-2">
+        <form action={createAdminUser} className="flex flex-col gap-2">
           <div className="form-control w-full max-w-xs">
             <label className="label">
               <span className="label-text">Name</span>
@@ -37,7 +25,8 @@ async function UserAddPage() {
             </label>
             <input
               name="email"
-              type="text"
+              type="email"
+              required
               className="input input-bordered bg-base-300 text-base-content w-full max-w-xs"
             />
           </div>
@@ -48,12 +37,10 @@ async function UserAddPage() {
             </label>
             <select
               name="role"
+              defaultValue="USER"
               className="select select-bordered w-full max-w-xs bg-base-300 text-base-content"
             >
-              <option disabled selected>
-                選択してください
-              </option>
-              {Object.keys(roleList).map((role) => (
+              {ROLE_LIST.map((role) => (
                 <option key={role} value={role}>
                   {role}
                 </option>
@@ -68,11 +55,12 @@ async function UserAddPage() {
             <input
               name="password"
               type="password"
+              required
               className="input input-bordered bg-base-300 text-base-content w-full max-w-xs"
             />
           </div>
 
-          <input type="submit" value="submit" className="btn btn-primary max-w-xs" />
+          <input type="submit" value="登録" className="btn btn-primary max-w-xs" />
         </form>
       </div>
     </div>

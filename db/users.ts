@@ -14,6 +14,13 @@ export async function userFindOne(id: string) {
   return result;
 }
 
+export async function userFindByEmail(email: string) {
+  const result = await prisma.user.findFirst({
+    where: { email },
+  });
+  return result;
+}
+
 export async function userDeleteById(id: string) {
   const result = await prisma.user.delete({
     where: { id },
@@ -25,7 +32,7 @@ export async function userCreate(data: Partial<User>) {
   const name = data.name;
   const email = data.email as string;
   const hashedPwd = await hash(data.password as string, 10);
-  const role = data.role;
+  const role = data.role ?? "USER";
   const createdAt = new Date();
 
   const result = await prisma.user.create({
@@ -41,17 +48,19 @@ export async function userCreate(data: Partial<User>) {
   return result;
 }
 
-export async function userUpdate(userId:string, data: Partial<User>) {
+export async function userUpdate(userId: string, data: Partial<User>) {
   const user = await userFindOne(userId);
-  if(!user) throw new Error('User not found');
-  if(data.password) {
-    data.password = await hash(data.password as string, 10);
+  if (!user) throw new Error("User not found");
+  const updateData: Partial<User> = { ...data };
+  if (updateData.password) {
+    updateData.password = await hash(updateData.password, 10);
+  } else {
+    // 空文字のパスワードで既存のハッシュを上書きしない
+    delete updateData.password;
   }
   const updatedUser = await prisma.user.update({
     where: { id: userId },
-    data: {
-      ...data,
-    },
+    data: updateData,
   });
   return updatedUser;
 }
