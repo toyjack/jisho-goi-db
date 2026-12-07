@@ -51,6 +51,7 @@ The app manages several historical Japanese text corpora:
 - **Wakunnoshiori** (Wakunnosiori) - Classical text with annotations (和訓栞)
 - **Tsj-Wakun** - 新撰字鏡 (Shinsen Jikyō) readings and definitions, fetched from the external hdicviewer-rebuild public API (`/api/v1`) via `lib/hdic-api/client.ts` (no longer Supabase)
 - **Jiruisho-Chushaku** - Commentary and annotation system for Jiruisho entries
+- **Jiruisho10** - 十巻本『伊呂波字類抄』 prototype (伊篇 sample only). Stored in table `public.jiruisho10` on the self-hosted Supabase (same instance as racvyoxv-dev), read via `db/jiruisho10.ts`; import with `scripts/import/jiruisho10.ts`; see `datasets/jiruisho10/README.md`
 
 ### Authentication & Authorization
 - **Middleware protection**: Only `/admin` routes protected by NextAuth middleware
@@ -89,7 +90,7 @@ Each database follows a consistent pattern:
 - **Client utilities**: `lib/supabase/client.ts` for client-side operations
 - **Server utilities**: `lib/supabase/server.ts` for Server Components and API routes
 - **Type safety**: Auto-generated types in `lib/supabase/types.ts` using Supabase CLI
-- **Use cases**: Currently only the experimental `/racvyoxv-dev` module (table `racvyoxv-dev`); Tsj-Wakun has moved to the HDIC API
+- **Use cases**: The experimental `/racvyoxv-dev` module (table `racvyoxv-dev`) and the `/jiruisho10` prototype (table `jiruisho10`, plain server-side client in `db/jiruisho10.ts`); Tsj-Wakun has moved to the HDIC API
 - **SSR support**: Built on `@supabase/ssr` for proper cookie handling in Next.js
 
 #### API Structure
@@ -118,6 +119,7 @@ RESTful API routes under `/api/databases/[database]/` (bunmeibon, gyokuhentaizen
   - Prisma/MySQL: `DATABASE_URL`
   - Supabase: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (runtime); `SUPABASE_DB_URL` (only for `supabase:gen`)
   - HDIC API: `HDIC_API_BASE_URL`
+  - Jiruisho10 reads with the Supabase vars above; `SUPABASE_SERVICE_ROLE_KEY` is used only by `scripts/import/jiruisho10.ts` (never in app code)
   - NextAuth: `NEXTAUTH_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
   - Upstash Redis (currently unused): `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
 - Admin functionality requires `ADMIN` role in user database record

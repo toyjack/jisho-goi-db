@@ -2,6 +2,9 @@
 
 prisma/dev.db
 .env
+
+# Local source deliveries for database imports
+/datasets/*/incoming/
 # yarn v3
 /.yarn
 .yarnrc.yml

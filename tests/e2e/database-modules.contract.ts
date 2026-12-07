@@ -25,6 +25,16 @@ export const moduleContracts: ModuleContract[] = [
     detailLabelText: "見出し語",
   },
   {
+    name: "Jiruisho10",
+    resultsPath: "/jiruisho10/results",
+    // 見出語の部分一致（db/jiruisho10.ts）。空文字列なら絞り込みなし＝全件ヒット。
+    // データは自建 Supabase（NEXT_PUBLIC_SUPABASE_URL）の public.jiruisho10 にある。
+    knownQuery: { midashi: "" },
+    noResultQueryField: "midashi",
+    resultRowLinkSelector: "table tbody tr a[href^='/jiruisho10/']",
+    detailLabelText: "見出語",
+  },
+  {
     name: "Racvyoxv",
     resultsPath: "/racvyoxv/results",
     knownQuery: { entry: "" },
