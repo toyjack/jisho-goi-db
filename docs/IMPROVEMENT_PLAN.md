@@ -38,11 +38,11 @@
 
 ## P3：代码质量与架构改善
 
-- [ ] **抽象通用的"搜索表单 + 结果列表"组件**：9 个数据库模块的 `page.tsx`（表单）/`results/page.tsx`/`[id]/page.tsx` 结构高度一致但各自独立实现，存在大量复制粘贴（如 `racvyoxv/results/page.tsx` 与 `racvyoxv-dev/results/page.tsx` 几乎相同）。已有一个通用结果表格组件的雏形，建议推广到全部模块，统一表单渲染、分页、排序等逻辑。
+- [ ] **抽象通用的"搜索表单 + 结果列表"组件**：11 个数据库路由（含 9 个公开只读模块）的 `page.tsx`（表单）/`results/page.tsx`/`[id]/page.tsx` 结构高度一致但各自独立实现，存在大量复制粘贴（如 `racvyoxv/results/page.tsx` 与 `racvyoxv-dev/results/page.tsx` 几乎相同）。已有一个通用结果表格组件的雏形（`components/common/GenericResultsTable.tsx`），建议推广到全部模块，统一表单渲染、分页、排序与 `data-testid`（见 `docs/UI_AND_MODULE_CONVENTIONS.md`）。
 - [ ] **补充数据库查询索引**：`BunmeiSetsuyoshu`、`Gyokuhentaizen`、`Jiruisho`、`Racvyoxv` 等模型的常用模糊搜索字段（`entry`、`definition`、`bu` 等）目前没有索引，随着数据量增长会成为全表扫描瓶颈。Postgres 下可考虑为这些字段配合 `pg_trgm` 扩展建 GIN 索引以优化 `contains` 查询。
 - [ ] **收紧 ESLint 规则**：当前 `.eslintrc.json` 仅启用 `next/core-web-vitals` + `no-unused-vars: warn`，`prettier`/`import/recommended` 等规则被注释掉。建议逐步启用更严格的规则集，并处理现存的约 11 处 `: any` 类型薄弱点（集中在各模块 results 页面的查询参数拼装逻辑）。
 - [ ] **清理长期存在的 TODO**：认证相关代码中有多处遗留 TODO（`lib/nextauth-options.ts` 三处、`app/kwrs/KwrsForm.tsx` 初始值缺失等），建议集中排查一次，逐条确认是否仍然相关，能修的修，不再需要的移除注释。
-- [ ] **补充 RLS 策略文档**：Prisma schema 中近半模型带有 Supabase introspection 自动生成的 RLS 提示注释，但具体策略定义在 Supabase 侧维护、schema 中不可见。建议在文档中集中记录各表的 RLS 策略来源与规则，避免团队后续修改 schema 时遗漏 RLS 影响。
+- [ ] **补充 RLS 策略文档（框架已建，待回填主库控制台策略）**：已新建 [DATABASE_AND_RLS.md](./DATABASE_AND_RLS.md) 登记双库全部模型、已验证的 `public.jiruisho10` RLS 策略与安全红线；主库 Prisma schema 中 10 个带 RLS 提示注释的模型尚需从数据库/控制台运行 `pg_policies` 查询后回填真实规则，完成后可勾选本项。
 
 ## P4：测试覆盖建设
 

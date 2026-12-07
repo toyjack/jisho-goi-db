@@ -34,7 +34,7 @@
 
 ## Playwright 端到端测试引入计划
 
-现状：项目完全没有端到端测试，Vitest 覆盖的是组件/函数级别的单元测试，无法验证"用户实际能否完成搜索、登录、查看详情"这类跨页面的真实流程。9 个数据库模块共享同一套"表单搜索 → 结果列表 → 详情页"交互模式（见 CLAUDE.md 中的 Search and Results Pattern），一旦抽出通用组件（IMPROVEMENT_PLAN.md P3 的重构项），最容易在此过程中悄悄破坏某个模块的搜索行为——这正是 E2E 测试要守住的底线，而不是单元测试能覆盖的范围。
+背景与演进：项目最初没有端到端测试，Vitest 覆盖的是组件/函数级别的单元测试，无法验证"用户实际能否完成搜索、登录、查看详情"这类跨页面的真实流程。全站 11 个数据库路由（其中 9 个公开只读模块已纳入契约表）共享同一套"表单搜索 → 结果列表 → 详情页"交互模式（见 `AGENTS.md` 中的 Search and Results Pattern 与 `docs/UI_AND_MODULE_CONVENTIONS.md`），一旦抽出通用组件（`IMPROVEMENT_PLAN.md` P3 的重构项），最容易在此过程中悄悄破坏某个模块的搜索行为——这正是 E2E 测试要守住的底线，而不是单元测试能覆盖的范围。
 
 ### 阶段一：搭建基础设施
 
@@ -46,7 +46,7 @@
 
 ### 数据库模块契约测试模板
 
-9 个数据库模块结构一致但各自的字段/URL 参数不同（比如 `Jiruisho` 用 `entry`/`gokei_search`，`Racvyoxv` 用 `entry`/`bu`/`onyomi`）。与其为每个模块单独写一套测试用例，不如把"契约"提炼成一份数据表，写**一套参数化测试**跑遍所有模块——新增模块或改动共享组件后，只需要在表里加一行/跑一遍全表，而不需要逐个模块交代要测什么。
+9 个纳入只读 E2E 契约的数据库模块结构一致但各自的字段/URL 参数不同（比如 `Jiruisho` 用 `entry`/`gokei_search`，`Racvyoxv` 用 `entry`/`bu`/`onyomi`）。与其为每个模块单独写一套测试用例，不如把"契约"提炼成一份数据表，写**一套参数化测试**跑遍所有模块——新增模块或改动共享组件后，只需要在表里加一行/跑一遍全表，而不需要逐个模块交代要测什么。
 
 契约本身只断言"结构性行为"，不断言具体业务数据（业务数据会变，结构不该变）：
 
@@ -132,7 +132,7 @@ for (const contract of moduleContracts) {
   - **`Bunmei` 用例保持关注**：历史发现生产数据 `bunmei_id` 存在 null 值导致 schema 非空校验报 500，详见 IMPROVEMENT_PLAN.md「新发现的高优先级 bug」，在修复前不要弱化断言或跳过。
   - 写入型的 `Jiruisho-Chushaku` 未加入 E2E 契约表，受"确定测试专用环境与数据"决策影响暂缓（其读/写鉴权已由 Vitest 契约测试兜底）。
   - `playwright.config.ts` 的默认测试超时已从 30 秒延长到 60 秒：`next dev` 对每个路由是首次访问时现场编译，跑到后面新模块容易撞上默认超时，这是环境问题不是业务 bug，串行/加长超时后即可稳定复现结果。
-- [ ] **`Jiruisho-Chushaku` 的创建/编辑流程**：这是全项目唯一的写入型 Server Action（`app/jiruisho-chushaku/create/actions.ts`），单元测试清单中已标记为风险最高项，E2E 层面应补充"创建一条注释 → 编辑 → 保存后内容正确回显"的完整用户旅程。
+- [ ] **`Jiruisho-Chushaku` 的创建/编辑流程**：这是全项目核心业务写入型 Server Action 之一（`app/jiruisho-chushaku/actions.ts`、`app/jiruisho-chushaku/create/actions.ts`，其余写入型 Server Action 为 `app/admin/users/actions.ts` 与 `app/auth/register/actions.ts`），单元测试已覆盖其权限契约，待独立测试库就绪后应在 E2E 层面补充"创建一条注释 → 编辑 → 保存后内容正确回显"的完整用户旅程。
 - [ ] **IIIF 图像查看器基本可用性**：`Gyokuhentaizen`、`KWRS` 等依赖 OpenSeadragon 的模块，至少验证图像查看器容器能正常挂载、不抛控制台错误（不需要断言具体像素渲染，OpenSeadragon 的 canvas 渲染细节不适合做精确断言）。
 
 ### 阶段三：纳入日常流程

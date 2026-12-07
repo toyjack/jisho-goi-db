@@ -64,8 +64,9 @@
 ## 開発・AI 協業ドキュメント
 
 - [AGENTS.md](AGENTS.md) — 開発コマンド・アーキテクチャ・テストゲート・マルチエージェント協業の単一情報源
+- [docs/README.md](docs/README.md) — 設計・DB/RLS・API 契約・UI 規約・デプロイ運用の詳細ドキュメント索引
 - [.agents/memory/MEMORY.md](.agents/memory/MEMORY.md) — 決定事項・地雷・用語集・引き継ぎスナップショット
-- [.agents/skills/README.md](.agents/skills/README.md) — プロジェクト専用 AI スキル一覧
+- [.agents/skills/README.md](.agents/skills/README.md) — プロジェクト専用 AI スキル一覧（5 スキル）
 - [docs/IMPROVEMENT_PLAN.md](docs/IMPROVEMENT_PLAN.md) — プロジェクト改善計画
 - [docs/TESTING_PLAN.md](docs/TESTING_PLAN.md) — テスト戦略と E2E 契約テスト計画
 - [docs/UPDATES_2025-2026.md](docs/UPDATES_2025-2026.md) — 2025-2026 年更新まとめ

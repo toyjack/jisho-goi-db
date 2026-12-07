@@ -21,7 +21,16 @@ Because development switches between multiple agents (Antigravity, Claude Code, 
 ## Project-Specific Skills
 
 - Canonical cross-agent skills directory: `.agents/skills/<skill-name>/SKILL.md` (auto-discovered by Antigravity, Codex, and Cursor; indexed via `CLAUDE.md` for Claude Code).
-- See `.agents/skills/README.md` for existing skills (`memory-curator`, `handover`) and authoring conventions for future project-specific skills.
+- Available skills (see `.agents/skills/README.md`): `memory-curator`, `handover`, `add-dictionary-dataset`, `audit-server-actions`, `release-preflight`.
+
+## Deep Reference Docs (Read On Demand)
+
+Keep this file concise; consult `docs/README.md` for detailed references when relevant:
+- `docs/ARCHITECTURE.md` — Three-datasource topology, all 18 `app/` routes, MDX & IIIF pipelines, dataset storage decision tree
+- `docs/DATABASE_AND_RLS.md` — Prisma & self-hosted Supabase inventory, RLS registry, `0_init` migration caveats, DB safety redlines
+- `docs/API_CONTRACTS.md` — All `/api/**` routes, Server Actions inventory, external HDIC API contract & legacy quirks
+- `docs/UI_AND_MODULE_CONVENTIONS.md` — Japanese UI glossary, DaisyUI v3 theme, 3-step module skeleton, `data-testid` conventions
+- `docs/DEPLOYMENT_AND_ENV.md` — Environment variable matrix, Vercel + Bun build details, troubleshooting runbook
 
 ## Development Commands
 
