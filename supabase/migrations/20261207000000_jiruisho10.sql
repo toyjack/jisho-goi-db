@@ -1,5 +1,5 @@
 -- 十巻本『伊呂波字類抄』（jiruisho10）試作テーブル
--- 対象は自建 Supabase インスタンスのみ（既存の racvyoxv-dev 用インスタンスには適用しない）。
+-- 対象は自建 Supabase インスタンス（racvyoxv-dev と同じインスタンス）。
 -- 24 列の原文をそのまま text で保持し、清書や派生列は作らない。
 
 create extension if not exists pg_trgm with schema extensions;

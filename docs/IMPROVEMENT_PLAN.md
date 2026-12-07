@@ -18,18 +18,19 @@
 
 ## P1：构建与工程基础设施
 
-- [x] **包管理器从 pnpm 切换到 bun**：删除 `.npmrc`/`pnpm-lock.yaml`，新增 `bun.lock`，`package.json` 的 `pnpm.onlyBuiltDependencies` 改为 bun 的 `trustedDependencies`，`CLAUDE.md` 命令说明同步更新。完成于 2026-07-23（`2cb047d`）。
-- [ ] **补齐 CI 流水线**：新增 `.github/workflows/ci.yml`，在每次 PR 上至少跑 `bun run lint`、`tsc --noEmit`、`bun run test:run`、`bun run build`。当前唯一的质量门禁是 Vercel 构建本身，最近一次提交（`57584dd`）就是事后修复 Vercel 构建失败，说明确有必要前置检查。
+- [x] **包管理器从 pnpm 切换到 bun**：删除 `.npmrc`/`pnpm-lock.yaml`，新增 `bun.lock`，`package.json` 的 `pnpm.onlyBuiltDependencies` 改为 bun 的 `trustedDependencies`，规范文档命令说明同步更新。完成于 2026-07-23（`2cb047d`）。
+- [x] **补齐 CI 流水线**：新增 `.github/workflows/ci.yml`，在每次 push `main` 与 PR 上自动跑 `bun run lint`、`bunx tsc --noEmit`、`bun run test:run`、`bun run build`（配合安全占位环境变量，并同步修复了 `Shukai-2026.tsx` 静态导入超大 PNG 触发 `squoosh` WASM 崩溃的问题）。完成于 2026-12-07。
 - [ ] **引入 pre-commit 钩子**：使用 husky + lint-staged，在提交前自动跑 lint 与格式化，降低把明显问题带入仓库的概率。
 - [ ] **版本化部署配置**：目前没有根目录 `vercel.json`，部署配置完全依赖 Vercel 控制台手动设置。建议将关键构建/环境配置显式写入 `vercel.json` 并纳入版本控制，便于排查与迁移。确认 Vercel 已正确识别 `bun.lock` 并使用 bun 完成安装/构建。
-- [ ] **补充 `.env.example`**：仓库中只有真实的 `.env`，没有安全的模板文件。参照 CLAUDE.md 中列出的环境变量清单，创建 `.env.example`（含变量名、简要说明，不含真实值），方便新协作者搭建本地环境。
+- [x] **补充 `.env.example`**：已创建根目录 `.env.example`（并在 `.gitignore` 中通过 `!.env.example` 放行跟踪），覆盖 Prisma/PostgreSQL、Supabase、HDIC API、NextAuth/OAuth 与闲置 Redis 全部变量名与说明。完成于 2026-12-07。
+- [x] **统一多 Agent AI 协作规范与项目记忆库**：新增根目录 `AGENTS.md` 作为单一事实源，`CLAUDE.md` / `.gemini/GEMINI.md` / `.cursor/rules/project.mdc` / `.agents/rules/` 统一引用；正式初始化 `.agents/memory/`（含跨 Agent `handover.md`）与 `.agents/skills/`（`memory-curator`、`handover`）。完成于 2026-12-07。
 - [ ] **升级过时的 `tsconfig.json` target**：`target: "es5"` 是 create-next-app 早期模板遗留配置，与 Next 14 App Router 面向现代浏览器的定位不符，建议升级到 `es2017` 或更高。
 
 ## P2：历史遗留清理（技术债）
 
 - [ ] **处理 `Racvyoxv` / `Racvyoxv-dev` 重复目录**：两者结构、组件几乎完全重复（`RacvyoxvForm.tsx` 同名，`[id]/page.tsx` 105 行 vs 265 行）。需要确认 `-dev` 版本是否为未完成的实验分支，评估后要么合并有价值的改动到正式版本并删除 `-dev` 目录，要么明确其定位并重命名。
   - 进展（2026-07-23，`03f914f`）：已修复 `-dev` 版本 `layout.tsx` 中 `RacvyoxvForm` 缺少 `Suspense` 边界导致的构建报错（该表单比正式版多了从 URL 参数回填默认值的逻辑，用到了 `useSearchParams()`）。这只是让 build 能通过的临时修复，两个目录是否合并/删除的根本问题仍未处理。
-- [x] **清理 `prisma/dev.db`**：核查（2026-08-28）发现该文件从未被 git 追踪（`.gitignore` 中已列出），本地也已不存在，无需额外清理。
+- [x] **清理 `prisma/dev.db`**：核查确认该文件从未被 git 追踪（`.gitignore` 中已列出）；本地工作区若残留该 SQLite 旧文件，可随时手动删除，不影响仓库与运行。
 - [x] **合并 `content/` 与 `contents/` 两个内容目录**：核查（2026-08-28）发现 `contents/` 目录已不存在，代码中也没有任何路径引用它，已自然收敛到 `content/` 单一目录。
 - [ ] **重建 Prisma 迁移历史**：`prisma/migrations/0_init/migration.sql` 是原始 MySQL 语法（反引号表名、`ENUM`、`utf8mb4` 字符集），但 `schema.prisma` 当前声明 `provider = "postgresql"`，初始迁移在新 Postgres 环境下大概率无法直接重放。建议基于当前线上 Postgres/Supabase 的真实 schema 重新生成一份干净的初始迁移（`prisma migrate diff` / `db pull` 后 baseline），并在文档中记录这次迁移历史的来龙去脉。
 - [ ] **评估 `relationMode = "prisma"` 是否还需要保留**：该设置最初是为了兼容 MySQL/PlanetScale 时代，模拟外键约束而非使用数据库原生约束。现在主库已是 Postgres/Supabase，原生外键约束在一致性和性能上通常更优，建议评估切换回 `foreignKeys` 模式的可行性。
@@ -50,7 +51,7 @@
 ## 长期方向（不属于本轮排期，但值得关注）
 
 - **Next.js / React 大版本升级评估**：Next 14 已有明确的升级路径（15/16）；当前 `react`/`react-dom` 仍锁定在 18.2.0（核查于 2026-08-28），尚未升级到 19。建议做一次专项评估，明确升级窗口与需要配合改动的范围（ESLint 9 flat config、Server Actions 行为变化等）。
-- **技术栈统一评估**：`Tsj-Wakun` 模块完全脱离 Prisma、直接使用 Supabase client，与其余 8 个模块的技术栈不一致。~~长期看是否要将更多模块迁移到 Supabase，或者反过来统一收敛到一套数据访问层，需要一次架构层面的决策。~~ 已有明确方向（2026-08-28）：`Tsj-Wakun` 计划改为通过 API 调用 `toyjack/hdicviewer-rebuild`（详见 [TSJ_WAKUN_DEV_PLAN.md](./TSJ_WAKUN_DEV_PLAN.md) 中"架构变更"一节），而不是收敛到 Supabase；该迁移被上游数据集尚未就绪阻塞，jisho-goi-db 这边目前只做数据访问层的准备工作。
+- **技术栈统一评估**：`Tsj-Wakun` 已完成向外部 `toyjack/hdicviewer-rebuild` 公开 API（`/api/v1`，生产地址 `https://hdic-app.kojisho.com`）的全面迁移（`9118613` 等）；目前应用层并存 Prisma（主库 PostgreSQL）、自建 Supabase（`racvyoxv-dev`、`jiruisho10`）与外部 HDIC API 三套数据源，后续可按需收敛 `racvyoxv` 与 `racvyoxv-dev`。
 
 ---
 

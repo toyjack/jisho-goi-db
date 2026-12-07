@@ -3,19 +3,19 @@
 > 制定日期：2026-07-23
 > 从 [IMPROVEMENT_PLAN.md](./IMPROVEMENT_PLAN.md) 的 P4 拆分而来，独立维护测试相关的现状、计划与讨论。
 
-## 现状
+## 现状（更新于 2026-12-07）
 
-- 测试基础设施（Vitest + Testing Library + jsdom）已就绪，但仅有 1 个测试文件（`components/common/TextInput.test.tsx`），几乎未被使用。
-- 完全没有端到端（E2E）测试，无法验证跨页面的真实用户流程。
-- 没有 CI，唯一的质量门禁是 Vercel 构建本身。
+- **单元测试（Vitest + Testing Library + jsdom）**：已覆盖 6 个测试文件、62 个测试用例（`bun run test:run` 全绿），涵盖全部写入型 Server Actions（`app/jiruisho-chushaku`、`app/admin/users`、`app/auth/register`）、`/api/users` 鉴权路由、`jiruisho10` 解析逻辑以及基础 UI 组件。
+- **端到端测试（Playwright）**：已搭建基础架构与参数化契约测试（`tests/e2e/smoke.spec.ts`、`tests/e2e/database-modules.spec.ts`），覆盖 9 个只读数据库模块（含 `Jiruisho10` 与迁移至外部 HDIC API 后的 `TsjWakun`）。
+- **CI 门禁**：已新增 `.github/workflows/ci.yml`，在 push/PR 自动跑 `lint`、`tsc --noEmit`、`test:run` 和 `build`；Playwright E2E 因依赖真实只读数据且尚无独立测试库，暂未放入 CI。
 
 ## 测试哲学：配合 vibe coding 的取舍
 
-这个项目主要以 vibe coding 方式开发——靠自然语言描述意图，AI 生成/修改大段代码，人不逐行审查实现。这决定了测试策略要围绕**行为契约**而不是**实现细节**展开，具体取舍见 `CLAUDE.md` 的 "Testing Policy for AI-Assisted Changes" 一节，核心是四条：
+这个项目主要以 vibe coding 方式开发——靠自然语言描述意图，AI 生成/修改大段代码，人不逐行审查实现。这决定了测试策略要围绕**行为契约**而不是**实现细节**展开，具体取舍见根目录 `AGENTS.md` 的 "Testing Policy for AI-Assisted Changes" 一节，核心是四条：
 
 1. **不要求事前写测试，但要求事后能自证**：改完代码后必须能跑出一条可执行的验证（测试通过的输出），而不是口头描述"应该没问题"。
-2. **鉴权与写入类代码是硬底线**：`lib/nextauth-options.ts`、任何 `role === "ADMIN"` 校验、`app/jiruisho-chushaku/create/actions.ts` 这类代码改动前必须有测试兜底，因为坏了是静默的、后果重。
-3. **E2E 优先于单元测试回答"还能不能用"**：9 个数据库模块共享同一套交互模式，重构共享组件时最容易悄悄弄坏某一个模块，而这种问题只有真实跑一遍页面才能发现。
+2. **鉴权与写入类代码是硬底线**：`lib/nextauth-options.ts`、`lib/auth-guard.ts`、`middleware.ts`、任何 `ADMIN` / `ADVANCED_USER` 校验，以及全部写入型 Server Actions（`app/admin/users/actions.ts`、`app/auth/register/actions.ts`、`app/jiruisho-chushaku/**actions.ts`）改动必须有测试兜底，因为坏了是静默的、后果重。
+3. **E2E 优先于单元测试回答"还能不能用"**：多个数据库模块共享同一套交互模式，重构共享组件时最容易悄悄弄坏某一个模块，而这种问题只有真实跑一遍页面才能发现。
 4. **低风险区域不必强求覆盖**：结果排序细节、样式细节等，测试投入产出比低，优先级让位给上面三条。
 
 ---
@@ -24,11 +24,11 @@
 
 按风险收益比排序，建议依次补充：
 
-- [ ] **`lib/nextauth-options.ts`**：认证核心逻辑，目前完全没有测试保护。
-- [ ] **`app/api/users/route.ts`**：配合已完成的权限修复（见 IMPROVEMENT_PLAN.md P0 历史记录），补充鉴权相关的测试用例（未登录/普通用户/管理员三种角色的行为）。
-- [ ] **`app/jiruisho-chushaku/create/actions.ts`**：全项目唯一的写入型 Server Action，目前无任何测试保护，风险最高。
-- [ ] **`db/*.ts` 查询函数层**：逐步为核心数据库模块的查询函数补充单元测试，尤其是模糊搜索、分页等公共逻辑。
-- [ ] **`app/api/**/route.ts`**：现存 API 路由目前无一有测试，建议按模块优先级逐步补齐基础的请求/响应测试。
+- [ ] **`lib/nextauth-options.ts`**：认证核心逻辑（Credentials/OAuth 回调与 JWT 角色注入），目前尚未直接单测。
+- [x] **`app/api/users/route.ts`**：已补充鉴权契约测试（`app/api/users/route.auth.test.ts`，覆盖 401 未登录 / 403 非管理员 / 200 管理员且不返回 `password` 字段）。完成于 2026-12-07。
+- [x] **全部写入型 Server Actions（`jiruisho-chushaku`、`admin/users`、`auth/register`）**：已补齐 `app/jiruisho-chushaku/actions.auth.test.ts`（含 `ADVANCED_USER` 读取校验与 `ADMIN` 写入校验）、`app/admin/users/actions.auth.test.ts` 与 `app/auth/register/actions.test.ts`。完成于 2026-12-07。
+- [ ] **`db/*.ts` 查询函数层**：逐步为核心数据库模块的查询函数补充单元测试，尤其是模糊搜索、分页等公共逻辑（`lib/jiruisho10/parse.test.ts` 已完成解析层测试）。
+- [ ] **`app/api/databases/**/route.ts`**：其余只读 API 路由目前尚未补充请求/响应测试，建议按模块优先级逐步补齐。
 
 ---
 
@@ -126,12 +126,11 @@ for (const contract of moduleContracts) {
 
 - [ ] **认证流程**：注册（`app/auth/register`）→ 登录（`/api/auth/signin`）→ 登出的完整闭环；覆盖密码不一致、邮箱已注册等失败路径。这是唯一涉及真实写入且历史上有死代码/重复入口问题的区域，值得作为第一批用例。**暂缓**——受"确定测试专用环境与数据"决策影响，写入类场景要等独立测试库就绪后再补。
 - [x] **权限边界（部分完成）**：未登录访问 `/admin` 被中间件拦截跳转已在 `tests/e2e/smoke.spec.ts` 验证通过。`USER`/`ADMIN` 角色的差异化访问需要真实登录状态，同样受测试账号缺失影响暂缓。
-- [x] **搜索与结果流程（8/9 模块已完成，2026-07-23）**：`tests/e2e/database-modules.contract.ts` + `database-modules.spec.ts` 落地了参数化契约测试，覆盖 `Jiruisho`、`Racvyoxv`、`Bunmei`、`Gyokuhentaizen`、`Hzwm`、`Kwrs`、`Wakunnoshiori`、`TsjWakun` 共 8 个模块（全部只读模块）。断言点：搜索命中→详情页字段展示→无结果不崩溃，对当前生产数据库直接可跑（只读，不涉及写入）。
+- [x] **搜索与结果流程（9 个只读模块已完成）**：`tests/e2e/database-modules.contract.ts` + `database-modules.spec.ts` 落地了参数化契约测试，现已覆盖 `Jiruisho`、`Jiruisho10`、`Racvyoxv`、`Bunmei`、`Gyokuhentaizen`、`Hzwm`、`Kwrs`、`Wakunnoshiori`、`TsjWakun` 共 9 个只读模块。断言点：搜索命中→详情页字段展示→无结果不崩溃，对当前数据源直接可跑（只读，不涉及写入）。
   - 查询策略需按模块区分：多数模块的搜索字段是 `contains` 模糊匹配，空字符串等于全匹配，可安全作为"至少命中一条结果"的通用查询；但 `Gyokuhentaizen` 的 `entry` 是**精确匹配**（`db/gyokuhentaizen.ts:36`），传空字符串会变成 `entry: ""` 的精确查询而非"不过滤"，因此该模块的 `knownQuery` 是空对象而不是 `{ entry: "" }`——契约表中已注明。
-  - **`TsjWakun` 是唯一 Supabase 直连模块**（不经过 Prisma，见 `db/tsj_wakun.ts`），搜索字段名是 `entry_text` 而非 `entry`。为此契约表新增了 `noResultQueryField` 字段，让"无结果"用例按模块使用各自真实存在的字段名，避免对 Supabase 的 `.ilike()` 传入不存在的列名而报错。
-  - **`Bunmei` 用例目前保持失败状态，这是预期的**：测试发现了一个真实的生产数据 bug（`bunmei_id` 存在 null 值但 schema 声明非空），详见 IMPROVEMENT_PLAN.md「新发现的高优先级 bug」。在该 bug 修复前不要为了让测试变绿而弱化断言或跳过这个用例。
-  - 扩展到 `TsjWakun` 时还发现本地 `.env` 一度缺少 `NEXT_PUBLIC_SUPABASE_URL`/`NEXT_PUBLIC_SUPABASE_ANON_KEY`，导致该模块本地开发环境完全不可用（不只是测试）；已由用户补齐 `.env` 解决。
-  - 剩余只有写入型的 `Jiruisho-Chushaku` 未加入契约表，受"确定测试专用环境与数据"决策影响暂缓。
+  - **`TsjWakun` 已于 2026-08-28 从 Supabase 迁移至外部 HDIC API**（`db/tsj_wakun.ts`、`lib/hdic-api/client.ts`），`/search` 要求 `q` 必填，因此使用 `knownQuery: { entry_text: "一" }` 与 `noResultQueryField: "entry_text"`；新增的 **`Jiruisho10`** 走自建 Supabase（`public.jiruisho10`），使用 `midashi` 字段。
+  - **`Bunmei` 用例保持关注**：历史发现生产数据 `bunmei_id` 存在 null 值导致 schema 非空校验报 500，详见 IMPROVEMENT_PLAN.md「新发现的高优先级 bug」，在修复前不要弱化断言或跳过。
+  - 写入型的 `Jiruisho-Chushaku` 未加入 E2E 契约表，受"确定测试专用环境与数据"决策影响暂缓（其读/写鉴权已由 Vitest 契约测试兜底）。
   - `playwright.config.ts` 的默认测试超时已从 30 秒延长到 60 秒：`next dev` 对每个路由是首次访问时现场编译，跑到后面新模块容易撞上默认超时，这是环境问题不是业务 bug，串行/加长超时后即可稳定复现结果。
 - [ ] **`Jiruisho-Chushaku` 的创建/编辑流程**：这是全项目唯一的写入型 Server Action（`app/jiruisho-chushaku/create/actions.ts`），单元测试清单中已标记为风险最高项，E2E 层面应补充"创建一条注释 → 编辑 → 保存后内容正确回显"的完整用户旅程。
 - [ ] **IIIF 图像查看器基本可用性**：`Gyokuhentaizen`、`KWRS` 等依赖 OpenSeadragon 的模块，至少验证图像查看器容器能正常挂载、不抛控制台错误（不需要断言具体像素渲染，OpenSeadragon 的 canvas 渲染细节不适合做精确断言）。
@@ -140,6 +139,6 @@ for (const contract of moduleContracts) {
 
 - [ ] **接入 CI**：在 CI workflow 中新增一个独立 job 跑 `bunx playwright test`（浏览器下载、启动测试库等步骤耗时较长，建议与 lint/单元测试任务并行执行而非串行阻塞）。
 - [ ] **失败可观测性**：启用 Playwright 的 trace/截图/视频 on-failure 产物上传（CI artifact），避免"CI 红了但不知道哪一步失败"的排查成本。
-- [ ] **文档化运行方式**：在 `CLAUDE.md` 补充 `bun run test:e2e` 的运行说明与测试账号/测试库获取方式，方便后续协作者本地复现。
+- [x] **文档化运行方式**：已在 `AGENTS.md`（及 `README.md`）中补充 `bun run test:run`、`bun run test:e2e` 与 `bunx tsc --noEmit` 的运行说明。完成于 2026-12-07。
 
 > 建议顺序：先完成阶段一的基础设施与测试数据方案（这是最容易被低估、返工成本最高的部分），再从认证与权限场景开始积累用例，最后逐步扩展到各数据库模块，不必追求一次性覆盖全部 9 个模块。

@@ -1,0 +1,11 @@
+---
+description: Project-wide AI engineering rules, memory protocol, and cross-agent handover entry point for jisho-goi-db.
+alwaysApply: true
+---
+
+# Cursor Project Rules
+
+- Follow the single source of truth in `AGENTS.md` at the repository root for all development commands, architecture, language preferences (respond in Chinese; UI/code comments in Japanese), and high-risk testing gates.
+- Before starting non-trivial tasks, read `.agents/memory/MEMORY.md` and check `.agents/memory/handover.md` for any active handover from another agent (Antigravity, Claude Code, Codex).
+- Project-specific skills live in `.agents/skills/<name>/SKILL.md` (see `.agents/skills/README.md`). Use `.agents/skills/handover/SKILL.md` before handing off work to another agent.
+- Never use bare `bun test`; run Vitest with `bun run test:run` and TypeScript checks with `bunx tsc --noEmit`.

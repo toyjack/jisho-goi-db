@@ -1,15 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
-import shukaiPoster from "/public/images/poster-20260911.png";
+
+const POSTER_SRC = "/images/poster-20260911.png";
 
 function Shukai2026Section() {
   return (
     <div className="hero min-h-screen bg-base-100">
       <div className="hero-content flex-col lg:flex-row-reverse">
-        <Link href={shukaiPoster.src} target="_blank">
+        <Link href={POSTER_SRC} target="_blank">
+          {/* 9934x14041 の高解像度 PNG のため静的 import は squoosh WASM が落ちる。文字列パス＋明示サイズで回避 */}
           <Image
-            src={shukaiPoster}
-            className="max-w-sm rounded-lg shadow-2xl"
+            src={POSTER_SRC}
+            width={9934}
+            height={14041}
+            className="max-w-sm w-full h-auto rounded-lg shadow-2xl"
             alt="poster-2026"
           />
         </Link>
