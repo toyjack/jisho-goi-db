@@ -63,3 +63,6 @@ next-env.d.ts
 node_modules
 .env*
 !.env.example
+
+# Local personal override for project-scoped agy-fast plugin
+.agents/plugins/agy-fast/rules/AGENTS.local.md
